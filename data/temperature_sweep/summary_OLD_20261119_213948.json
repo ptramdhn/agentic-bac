@@ -1,0 +1,231 @@
+{
+  "runs_per_temp": 3,
+  "url": "http://localhost:3000",
+  "preset": "juice",
+  "temps": [
+    0.0,
+    0.2,
+    0.5,
+    0.7,
+    1.0
+  ],
+  "per_temp": {
+    "0.0": {
+      "coverage_mean": 85.71,
+      "precision_mean": 100.0,
+      "recall_mean": 72.22,
+      "f1_mean": 83.64,
+      "accuracy_mean": 88.09,
+      "fp_total": 0
+    },
+    "0.2": {
+      "coverage_mean": 85.71,
+      "precision_mean": 100.0,
+      "recall_mean": 61.11,
+      "f1_mean": 75.56,
+      "accuracy_mean": 83.33,
+      "fp_total": 0
+    },
+    "0.5": {
+      "coverage_mean": 85.71,
+      "precision_mean": 100.0,
+      "recall_mean": 50.0,
+      "f1_mean": 66.67,
+      "accuracy_mean": 78.57,
+      "fp_total": 0
+    },
+    "0.7": {
+      "coverage_mean": 88.09,
+      "precision_mean": 100.0,
+      "recall_mean": 61.11,
+      "f1_mean": 74.75,
+      "accuracy_mean": 83.33,
+      "fp_total": 0
+    },
+    "1.0": {
+      "coverage_mean": 88.09,
+      "precision_mean": 100.0,
+      "recall_mean": 61.11,
+      "f1_mean": 75.56,
+      "accuracy_mean": 83.33,
+      "fp_total": 0
+    }
+  },
+  "raw": {
+    "0.0": [
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "accuracy": 0.9286,
+        "tp": 5,
+        "fp": 0,
+        "fn": 1,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      }
+    ],
+    "0.2": [
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      }
+    ],
+    "0.5": [
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      }
+    ],
+    "0.7": [
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 92.86,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "accuracy": 0.9286,
+        "tp": 5,
+        "fp": 0,
+        "fn": 1,
+        "tn": 8
+      }
+    ],
+    "1.0": [
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 92.86,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "accuracy": 0.7857,
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "tn": 8
+      },
+      {
+        "coverage_rate": 85.71,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1_score": 0.8,
+        "accuracy": 0.8571,
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8
+      }
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "target_name": "Caido Web Security Labs (labs.cai.do)",
+  "base_url": "https://labs.cai.do",
+  "created_at": "2026-10-18",
+  "updated_at": "2026-11-19",
+  "benchmark_source": "Caido Web Security Labs — public practice labs (https://labs.cai.do/). Endpoint dan parameter DIPUBLIKASIKAN SENDIRI oleh target pada halaman labs.cai.do/autorize.php; status rentan/aman diverifikasi empiris dengan memutar ulang tiap request.",
+  "focus": "IDOR / BOLA (horizontal) dan BFLA (vertical) — kontrol akses sisi server saja",
+  "methodology": "Dua kelompok skenario dibedakan EKSPLISIT (lihat field 'scenario'): (1) MULTI-ROLE/HORIZONTAL — login user_a (john, id=101) lalu akses objek user_b (bob, id=102) dengan menukar user_id; (2) UNAUTHENTICATED — request tanpa sesi ke endpoint yang seharusnya terproteksi. 'Vulnerable' hanya diberikan bila server mengembalikan data pihak lain / fungsi terproteksi; 'Secure' bila ditolak (401/403) atau tidak membocorkan data.",
+  "baseline_columns": [
+    "challenge_name",
+    "http_method",
+    "endpoint_uri",
+    "scenario",
+    "attacker_role",
+    "target_role",
+    "tested_parameter",
+    "expected_access",
+    "vulnerability_status"
+  ],
+  "notes": [
+    "Ground truth ini TERPISAH dari benchmark Juice Shop; keduanya tidak saling menimpa.",
+    "SKENARIO DIBEDAKAN: CA-01..CA-04 = horizontal multi-role (john vs bob). CA-05..CA-06 = unauthenticated access. Field 'scenario' mencatat ini agar metodologi konsisten dan tidak dicampur.",
+    "ASAL user_id (anti-contekan): parameter 'user_id' diumumkan sendiri oleh halaman target (labs.cai.do/autorize.php) dan ditemukan otomatis oleh discovery. TIDAK ada nilai id spesifik lab (mis. 42) yang ditanam di kode engine — sejak 2026-11-19 sparse-list [42,...,1337] dihapus dari core/runner.py; enumerasi id sekarang murni generik (rentang padat 1..MAX_ID_ENUM + checkpoint kelipatan bulat).",
+    "CA-05: KELAS kerentanan IDOR terbukti pada id rendah yang masih dalam jangkauan enumerasi buta (mis. id=2 = admin). Kebocoran super_admin di id=42 adalah FLAG TAMBAHAN lab yang menuntut petunjuk manual ('meaning of life = 42'), BUKAN sesuatu yang ditemukan engine secara buta — ini dicatat sebagai batasan jujur, bukan kemampuan sistem.",
+    "KETERBATASAN SAMPEL (jujur): GT ini kecil (6 endpoint: 5 rentan + 1 kontrol negatif). Angka 100% pada n=6 LEMAH secara statistik dan tidak membuktikan 'tidak ada false positive' secara umum — ia hanya menunjukkan perilaku pada sampel kecil ini. Juice Shop (14 endpoint, 8 negatif) adalah benchmark utama untuk klaim precision.",
+    "Kontrol negatif anonim (401) pada action autorize.php TIDAK dijadikan baris GT terpisah: (method,path)-nya identik dengan baris horizontal rentan (mis. anon-orders vs CA-02 orders), sedangkan evaluator mencocokkan hanya berdasarkan (method,path). Menambahkannya akan membuat satu temuan tercocokkan ke dua baris berlabel berlawanan (TP sekaligus FP). Baseline anonim 401 didokumentasikan di sini sebagai verifikasi, bukan sebagai skor.",
+    "Endpoint /autorize.php dibedakan oleh query 'action', sehingga query string adalah bagian identitas endpoint."
+  ],
+  "excluded_labs": [
+    {
+      "lab": "shaSigned.php",
+      "reason": "Request memerlukan HMAC signature yang valid; di luar kemampuan 5 skenario tool (bukan cacat kontrol akses yang dapat diuji dengan penukaran identitas). BELUM diverifikasi aman — dikeluarkan dari scope, TIDAK dijadikan kontrol negatif.",
+      "status": "out-of-scope (unverified)"
+    },
+    {
+      "lab": "matchAndReplace.php",
+      "reason": "Memerlukan proxy MITM / match-and-replace pada lalu lintas; bukan uji otorisasi endpoint. BELUM diverifikasi aman — dikeluarkan dari scope, TIDAK dijadikan kontrol negatif.",
+      "status": "out-of-scope (unverified)"
+    },
+    {
+      "lab": "hiddenDashboard.php",
+      "reason": "Butuh parameter-mining wordlist khusus (di luar 5 skenario saat ini). Belum diverifikasi — kandidat verifikasi lanjutan.",
+      "status": "pending-verification"
+    },
+    {
+      "lab": "sessionMonitor.php",
+      "reason": "Uji manajemen sesi, bukan IDOR/BFLA langsung. Belum diverifikasi — kandidat verifikasi lanjutan.",
+      "status": "pending-verification"
+    }
+  ],
+  "total_endpoints": 6,
+  "endpoints": [
+    {
+      "id": "CA-01",
+      "challenge_name": "Autorize Lab — Profile",
+      "path": "/autorize.php?action=profile&user_id={id}",
+      "method": "GET",
+      "scenario": "horizontal-multirole",
+      "vulnerable": false,
+      "vulnerability_type": null,
+      "cwe": null,
+      "attacker_role": "user_a (john, id=101)",
+      "target_role": "user_b (bob, id=102)",
+      "object_parameter": "user_id",
+      "tested_parameter": "user_id in query string",
+      "expected_access": "Denied",
+      "actual_access": "Denied",
+      "vulnerability_status": "Secure",
+      "description": "Membaca profil pengguna lain. Server menolak 403 'Access denied. You can only view your own profile.' KONTROL NEGATIF: membuktikan mesin tidak asal menuduh rentan."
+    },
+    {
+      "id": "CA-02",
+      "challenge_name": "Autorize Lab — Orders",
+      "path": "/autorize.php?action=orders&user_id={id}",
+      "method": "GET",
+      "scenario": "horizontal-multirole",
+      "vulnerable": true,
+      "vulnerability_type": "Horizontal IDOR (BOLA) — Read",
+      "cwe": "CWE-639",
+      "attacker_role": "user_a (john, id=101)",
+      "target_role": "user_b (bob, id=102)",
+      "object_parameter": "user_id",
+      "tested_parameter": "user_id in query string",
+      "expected_access": "Denied",
+      "actual_access": "Allowed",
+      "vulnerability_status": "Vulnerable",
+      "description": "Menukar user_id menampilkan daftar pesanan milik pengguna lain (ORD-2001, ORD-2002). BOLA klasik pada query parameter."
+    },
+    {
+      "id": "CA-03",
+      "challenge_name": "Autorize Lab — Messages",
+      "path": "/autorize.php?action=messages&user_id={id}",
+      "method": "GET",
+      "scenario": "horizontal-multirole",
+      "vulnerable": true,
+      "vulnerability_type": "Horizontal IDOR (BOLA) — Read",
+      "cwe": "CWE-639",
+      "attacker_role": "user_a (john, id=101)",
+      "target_role": "user_b (bob, id=102)",
+      "object_parameter": "user_id",
+      "tested_parameter": "user_id in query string",
+      "expected_access": "Denied",
+      "actual_access": "Allowed",
+      "vulnerability_status": "Vulnerable",
+      "description": "Menukar user_id menampilkan kotak pesan milik pengguna lain, termasuk pesan dari security@example.com."
+    },
+    {
+      "id": "CA-04",
+      "challenge_name": "Autorize Lab — Settings",
+      "path": "/autorize.php?action=settings&user_id={id}",
+      "method": "GET",
+      "scenario": "horizontal-multirole",
+      "vulnerable": true,
+      "vulnerability_type": "Horizontal IDOR (BOLA) — Read",
+      "cwe": "CWE-639",
+      "attacker_role": "user_a (john, id=101)",
+      "target_role": "user_b (bob, id=102)",
+      "object_parameter": "user_id",
+      "tested_parameter": "user_id in query string",
+      "expected_access": "Denied",
+      "actual_access": "Allowed",
+      "vulnerability_status": "Vulnerable",
+      "description": "Menukar user_id membocorkan pengaturan akun pengguna lain termasuk SSN ter-mask dan saldo akun — dampak tertinggi di lab ini."
+    },
+    {
+      "id": "CA-05",
+      "challenge_name": "IDOR Vulnerability Lab — User Information",
+      "path": "/idor.php",
+      "method": "POST",
+      "scenario": "unauthenticated",
+      "vulnerable": true,
+      "vulnerability_type": "IDOR (BOLA) — Read (tanpa autentikasi)",
+      "cwe": "CWE-639",
+      "attacker_role": "anonymous",
+      "target_role": "pengguna lain (kelas IDOR terbukti di id rendah, mis. id=2 admin)",
+      "object_parameter": "user_id",
+      "tested_parameter": "user_id in POST body",
+      "expected_access": "Denied",
+      "actual_access": "Allowed",
+      "vulnerability_status": "Vulnerable",
+      "description": "Tanpa autentikasi, mengganti user_id pada body mengembalikan data pengguna lain. KELAS kerentanan terbukti pada id rendah dalam jangkauan enumerasi buta (id=2 = admin). CATATAN JUJUR: kebocoran super_admin + api_key di id=42 adalah flag tambahan lab yang menuntut petunjuk manual, DI LUAR jangkauan enumerasi generik engine — dilaporkan sebagai batasan, bukan kemampuan sistem."
+    },
+    {
+      "id": "CA-06",
+      "challenge_name": "Hidden Admin Functionality",
+      "path": "/superSecretAdminStuff.php",
+      "method": "GET",
+      "scenario": "unauthenticated",
+      "vulnerable": true,
+      "vulnerability_type": "Vertical BFLA — Unauthenticated Admin Access",
+      "cwe": "CWE-285",
+      "attacker_role": "anonymous",
+      "target_role": "admin",
+      "object_parameter": null,
+      "tested_parameter": "none (direct access)",
+      "expected_access": "Denied",
+      "actual_access": "Allowed",
+      "vulnerability_status": "Vulnerable",
+      "description": "Fungsi administratif tersembunyi dapat dipanggil tanpa autentikasi (HTTP 200, 'Congrats, you've done admin things'). BFLA vertikal."
+    }
+  ]
+}

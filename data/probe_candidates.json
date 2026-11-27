@@ -1,0 +1,10 @@
+{
+  "_comment": "Opsional. Daftar path tambahan yang di-probe saat endpoint discovery. File ini TERPISAH dari kode agar klaim 'agnostic, no hardcoded routes' pada naskah tetap valid. Kosongkan atau hapus file ini untuk target lain; engine tetap berjalan dengan kandidat REST generik.",
+  "paths": [
+    "/api/stocks",
+    "/api/kebutuhans",
+    "/api/transaksis",
+    "/api/activity-logs",
+    "/api/me"
+  ]
+}

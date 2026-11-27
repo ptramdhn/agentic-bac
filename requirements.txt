@@ -1,0 +1,16 @@
+# Agentic BAC Tester — Python dependencies
+# Install: pip install -r requirements.txt
+
+httpx>=0.27.0          # deterministic HTTP runner (sync client)
+pydantic>=2.7.0        # data models / schema validation
+rich>=13.7.0           # terminal UI (tables, panels, prompts)
+pyyaml>=6.0.1          # OpenAPI / Swagger schema parsing
+openai>=1.30.0         # LLM client for 9router / Z.ai / NVIDIA / Groq (OpenAI-compatible)
+python-dotenv>=1.0.1   # load provider credentials from .env
+
+# --- Web dashboard (opsional: `python web/app.py`) ---
+fastapi>=0.110.0
+uvicorn>=0.29.0
+
+# --- Development / testing (dipakai untuk menjalankan test suite) ---
+pytest>=8.0.0

@@ -1,0 +1,46 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.7,
+      "f1": 80.0,
+      "accuracy": 85.7,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 8,
+      "target_alive": true
+    },
+    {
+      "run": 2,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 50.0,
+      "f1": 66.7,
+      "accuracy": 78.6,
+      "tp": 3,
+      "fp": 0,
+      "fn": 3,
+      "tn": 8,
+      "target_alive": true
+    },
+    {
+      "run": 3,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.7,
+      "f1": 80.0,
+      "accuracy": 85.7,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 8,
+      "target_alive": true
+    }
+  ],
+  "runs_count": 3,
+  "url": "http://localhost:3000",
+  "preset": "juice"
+}

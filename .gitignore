@@ -1,0 +1,21 @@
+# === Secrets (NEVER commit) ===
+.env
+.env.bak*
+!.env.example
+
+# === Python ===
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# === Scratch / junk ===
+_scratch/
+
+# === Sweep & run logs ===
+*.log
+
+# === Raw per-run audit logs (berat + berisi token lab, bisa dibuat ulang) ===
+# Ringkasan hasil (summary.json, report*.json, MORNING_REPORT.md) TETAP ikut.
+data/**/session_*.json
+data/audit_session_*.json
