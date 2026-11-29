@@ -1,0 +1,452 @@
+{
+  "url": "http://localhost:3000",
+  "preset": "juice",
+  "temperature": 0.0,
+  "max_steps": 40,
+  "extra_args": "",
+  "restart_cmd": ".\\restart_target.bat",
+  "runs_requested": 10,
+  "summary": {
+    "n_runs": 10,
+    "coverage": {
+      "mean": 85.71,
+      "sd": 0.0,
+      "min": 85.71,
+      "max": 85.71
+    },
+    "precision": {
+      "mean": 100.0,
+      "sd": 0.0,
+      "min": 100.0,
+      "max": 100.0
+    },
+    "recall": {
+      "mean": 75.0,
+      "sd": 8.78,
+      "min": 66.67,
+      "max": 83.33
+    },
+    "specificity": {
+      "mean": 100.0,
+      "sd": 0.0,
+      "min": 100.0,
+      "max": 100.0
+    },
+    "f1": {
+      "mean": 85.45,
+      "sd": 5.75,
+      "min": 80.0,
+      "max": 90.91
+    },
+    "accuracy": {
+      "mean": 87.5,
+      "sd": 4.4,
+      "min": 83.33,
+      "max": 91.67
+    },
+    "tp_per_run": [
+      4,
+      5,
+      5,
+      4,
+      4,
+      4,
+      5,
+      5,
+      4,
+      5
+    ],
+    "fp_per_run": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "fn_per_run": [
+      2,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "tn_per_run": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "not_tested_secure_per_run": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "not_tested_vulnerable_per_run": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "runs": [
+    {
+      "run": 1,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.67,
+      "specificity": 100.0,
+      "f1": 80.0,
+      "accuracy": 83.33,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 2,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 39
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 39
+      },
+      "steps": 39,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 83.33,
+      "specificity": 100.0,
+      "f1": 90.91,
+      "accuracy": 91.67,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 3,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 83.33,
+      "specificity": 100.0,
+      "f1": 90.91,
+      "accuracy": 91.67,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 4,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.67,
+      "specificity": 100.0,
+      "f1": 80.0,
+      "accuracy": 83.33,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 5,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.67,
+      "specificity": 100.0,
+      "f1": 80.0,
+      "accuracy": 83.33,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 6,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.67,
+      "specificity": 100.0,
+      "f1": 80.0,
+      "accuracy": 83.33,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 7,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 37
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 37
+      },
+      "steps": 37,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 83.33,
+      "specificity": 100.0,
+      "f1": 90.91,
+      "accuracy": 91.67,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 8,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 83.33,
+      "specificity": 100.0,
+      "f1": 90.91,
+      "accuracy": 91.67,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 9,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 66.67,
+      "specificity": 100.0,
+      "f1": 80.0,
+      "accuracy": 83.33,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    },
+    {
+      "run": 10,
+      "temperature_requested": 0.0,
+      "temperature_observed": [
+        0.0
+      ],
+      "llm_configured_models": {
+        "god-auto": 40
+      },
+      "llm_backend_models": {
+        "kr/claude-opus-5": 40
+      },
+      "steps": 40,
+      "coverage": 85.71,
+      "precision": 100.0,
+      "recall": 83.33,
+      "specificity": 100.0,
+      "f1": 90.91,
+      "accuracy": 91.67,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "not_tested_secure": 2,
+      "not_tested_vulnerable": 0,
+      "evaluated_total": 12,
+      "total_ground_truth": 14,
+      "untested_endpoints": [
+        "GT-09 POST /rest/user/login",
+        "GT-13 GET /rest/languages"
+      ],
+      "target_alive": true
+    }
+  ]
+}
