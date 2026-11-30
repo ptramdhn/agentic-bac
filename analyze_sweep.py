@@ -73,19 +73,18 @@ def build_report(summary: dict) -> str:
                      f"| {_f(s.get('recall'))} | {_f(s.get('f1'))} | {_f(s.get('accuracy'))} | {fp_total} |")
     lines.append("")
 
-    # --- best temperature by F1 (tiebreak: lower SD) ---
-    scored = []
-    for t in temps:
-        s = per_temp.get(str(t))
-        if s and isinstance(s.get("f1"), dict):
-            scored.append((s["f1"]["mean"], -s["f1"]["sd"], t, s))
-    if scored:
-        scored.sort(reverse=True)
-        best_mean, neg_sd, best_t, best_s = scored[0]
-        lines.append("## Temperature terbaik\n")
-        lines.append(f"**T = {best_t}** — F1 tertinggi {best_mean:.2f} +/- {-neg_sd:.2f} "
-                     f"(recall {_f(best_s.get('recall'))}, precision {_f(best_s.get('precision'))}).")
-        lines.append("")
+    # --- TIDAK ADA klaim "suhu terbaik" ---
+    # Perbedaan antar-suhu di sweep ini hanya ~1 run per suhu, dan pemeriksaan per-run
+    # menunjukkan tiap penurunan berasal dari sebab mekanis yang TIDAK berkaitan dengan suhu
+    # (loop recon, HTTP 500 transien, kontaminasi state, gap kapabilitas). Karena itu tidak
+    # layak menyatakan "suhu terbaik" secara statistik — laporkan tren mentahnya saja.
+    lines.append("## Catatan: tidak ada klaim \"suhu terbaik\"\n")
+    lines.append("Perbedaan antar-suhu hanya ~1 run per suhu — tidak cukup untuk menyatakan "
+                 "suhu terbaik secara statistik. Pemeriksaan per-run menunjukkan setiap "
+                 "penurunan berasal dari sebab mekanis yang tidak berkaitan dengan temperature "
+                 "(loop recon, HTTP 500 transien, kontaminasi state antar-langkah, gap "
+                 "kapabilitas), bukan dari efek suhu.")
+    lines.append("")
 
     # --- per-run TP (stability at a glance) ---
     lines.append("## TP per run (stabilitas deteksi)\n")

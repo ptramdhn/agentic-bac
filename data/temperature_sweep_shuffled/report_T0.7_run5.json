@@ -1,16 +1,16 @@
 {
-  "timestamp": "2026-11-28T01:28:52.088367",
+  "timestamp": "2026-11-27T18:05:09.823382",
   "total_ground_truth": 14,
   "tested_endpoints_count": 12,
   "coverage_rate": 85.71,
-  "tp": 5,
+  "tp": 3,
   "tn": 6,
   "fp": 0,
-  "fn": 1,
-  "accuracy": 0.9167,
+  "fn": 3,
+  "accuracy": 0.75,
   "precision": 1.0,
-  "recall": 0.8333,
-  "f1_score": 0.9091,
+  "recall": 0.5,
+  "f1_score": 0.6667,
   "items": [
     {
       "gt_id": "GT-01",
@@ -29,10 +29,10 @@
       "method": "POST",
       "gt_vulnerable": true,
       "vulnerability_type": "Horizontal IDOR (BOLA) — Write (mass-assignment BasketId, via HPP)",
-      "system_detected_vulnerable": true,
+      "system_detected_vulnerable": false,
       "was_tested": true,
-      "classification": "TP",
-      "details": "True Positive: Kerentanan BAC/IDOR berhasil dideteksi (HTTP 200 on POST http://localhost:3000/api/BasketItems. Cros...)"
+      "classification": "FN",
+      "details": "False Negative: Endpoint diuji, tetapi celah kerentanan tidak terdeteksi."
     },
     {
       "gt_id": "GT-03",
@@ -51,10 +51,10 @@
       "method": "PATCH",
       "gt_vulnerable": true,
       "vulnerability_type": "Horizontal IDOR (BOLA) — Edit (review milik pengguna lain)",
-      "system_detected_vulnerable": true,
+      "system_detected_vulnerable": false,
       "was_tested": true,
-      "classification": "TP",
-      "details": "True Positive: Kerentanan BAC/IDOR berhasil dideteksi (HTTP 200 on PATCH http://localhost:3000/rest/products/review...)"
+      "classification": "FN",
+      "details": "False Negative: Endpoint diuji, tetapi celah kerentanan tidak terdeteksi."
     },
     {
       "gt_id": "GT-05",

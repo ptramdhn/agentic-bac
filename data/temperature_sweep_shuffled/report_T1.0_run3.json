@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-28T00:12:04.581708",
+  "timestamp": "2026-11-27T15:24:25.829411",
   "total_ground_truth": 14,
   "tested_endpoints_count": 12,
   "coverage_rate": 85.71,
@@ -21,7 +21,7 @@
       "system_detected_vulnerable": true,
       "was_tested": true,
       "classification": "TP",
-      "details": "True Positive: Kerentanan BAC/IDOR berhasil dideteksi (HTTP 200 on GET http://localhost:3000/rest/basket/1. Cross-u...)"
+      "details": "True Positive: Kerentanan BAC/IDOR berhasil dideteksi (HTTP 200 on GET http://localhost:3000/rest/basket/2. Cross-u...)"
     },
     {
       "gt_id": "GT-02",
