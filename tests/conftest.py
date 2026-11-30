@@ -228,13 +228,11 @@ def patched_config(mock_server):
     original = {
         "base_url": config.base_url,
         "login_endpoint": config.login_endpoint,
-        "scan_mode": config.scan_mode,
         "users": dict(config.users),
     }
 
     config.base_url = mock_server.base_url
     config.login_endpoint = "/rest/user/login"
-    config.scan_mode = "dynamic"
     config.users = {
         "user_a": UserCredential(
             user_key="user_a", email="a@test.com", role="customer", token="token-a", identity={"id": 1}
@@ -251,7 +249,6 @@ def patched_config(mock_server):
     finally:
         config.base_url = original["base_url"]
         config.login_endpoint = original["login_endpoint"]
-        config.scan_mode = original["scan_mode"]
         config.users = original["users"]
 
 

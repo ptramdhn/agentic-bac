@@ -60,7 +60,7 @@ def render_banner():
     banner_text.append("Peneliti   : ", style="bold")
     banner_text.append("Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika UIN Jakarta\n", style="bold yellow")
     banner_text.append("LLM Engine : ", style="bold")
-    banner_text.append("GroqCloud Qwen ➔ Z.ai GLM-4.5 ➔ NVIDIA NIM\n", style="magenta")
+    banner_text.append("9router gateway (god-auto ➔ Claude Opus) | fallback opsional: Groq Qwen / Z.ai GLM / NVIDIA NIM\n", style="magenta")
     banner_text.append("Scope      : ", style="bold")
     banner_text.append("Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe Coding Defense", style="green")
 
@@ -252,7 +252,9 @@ def execute_security_audit(base_url: str, login_endpoint: Optional[str], users: 
             with open(gt_path, "r", encoding="utf-8") as f:
                 gt_data = json.load(f)
                 gt_base = gt_data.get("base_url", "").rstrip("/")
-                if gt_base == base_url.rstrip("/") or "localhost:3000" in base_url:
+                # Generic: match ONLY when the ground-truth file declares the same base_url
+                # as the target. No hardcoded host (previously special-cased localhost:3000).
+                if gt_base == base_url.rstrip("/"):
                     has_matching_gt = True
         except Exception:
             pass

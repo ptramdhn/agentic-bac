@@ -28,7 +28,6 @@ class TargetConfig(BaseModel):
     # A concrete string (e.g. "/api/login") overrides auto-discovery when the caller knows it.
     login_endpoint: Optional[str] = None
     timeout_seconds: float = 10.0
-    scan_mode: str = "dynamic" # 'dynamic' or 'benchmark'
     users: Dict[str, UserCredential] = Field(default_factory=dict)
 
     def is_local_target(self) -> bool:
@@ -62,7 +61,6 @@ class TargetConfig(BaseModel):
         """
         self.base_url = "http://localhost:3000"
         self.login_endpoint = None  # auto-discovered from the target
-        self.scan_mode = "benchmark"
         self.users = {
             "user_a": UserCredential(
                 user_key="user_a",
@@ -94,7 +92,6 @@ class TargetConfig(BaseModel):
         """
         self.base_url = base_url.rstrip("/")
         self.login_endpoint = None  # auto-discovered from the target
-        self.scan_mode = "dynamic"
         self.users = {
             "admin": UserCredential(
                 user_key="admin",
@@ -126,7 +123,6 @@ class TargetConfig(BaseModel):
         """
         self.base_url = base_url.rstrip("/")
         self.login_endpoint = "/autorize.php?action=login"
-        self.scan_mode = "dynamic"
         self.users = {
             "user_a": UserCredential(
                 user_key="user_a",
