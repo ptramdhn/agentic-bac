@@ -3,11 +3,65 @@ Deterministic HTTP Runner for Agentic BAC Tester.
 Executes precision HTTP requests with cross-account token swapping and records PoC evidence.
 """
 
+import time
 import httpx
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List, Tuple
 from pydantic import BaseModel
 from core.session_manager import SessionManager
 from core.config import config
+
+
+class _RetryingHTTPClient:
+    """Pembungkus tipis httpx.Client yang mengulang kegagalan TRANSIEN sebelum menyerah.
+
+    Alasan (RENCANA-PERBAIKAN P1): satu HTTP 500 transien atau timeout pada probe,
+    bila tidak diulang, menjadi false-negative permanen untuk run itu (teramati:
+    POST /api/BasketItems -> 500 SPA shell; GET /api/Users -> timeout). Request yang
+    identik berhasil di run lain, jadi kegagalannya transien, bukan properti keamanan.
+
+    Yang diulang HANYA: timeout/transport-error (koneksi putus) dan HTTP 5xx.
+    TIDAK diulang: 2xx/3xx/4xx — itu respons bermakna (404/401/403 adalah sinyal nyata).
+    Target-agnostik: tidak ada rute, field, atau nilai spesifik target di sini.
+    Bounded (retries kecil + backoff) agar budget request tetap terkendali.
+    """
+
+    _RETRYABLE_EXC = (httpx.TimeoutException, httpx.TransportError)
+
+    def __init__(self, client: "httpx.Client", retries: int = 2, backoff: float = 0.4):
+        self._c = client
+        self._retries = max(0, int(retries))
+        self._backoff = max(0.0, float(backoff))
+        # Observability: catatan setiap pengulangan (untuk analisa, tidak memengaruhi vonis).
+        self.retry_log: List[Tuple[str, str, int, str]] = []
+
+    def request(self, method: str, url, **kwargs):
+        resp = None
+        for attempt in range(self._retries + 1):
+            try:
+                resp = self._c.request(method, url, **kwargs)
+            except self._RETRYABLE_EXC as exc:
+                if attempt < self._retries:
+                    self.retry_log.append((method, str(url), attempt + 1, f"exc:{type(exc).__name__}"))
+                    time.sleep(self._backoff * (attempt + 1))
+                    continue
+                raise
+            # Ulang hanya 5xx (kesalahan sisi server, kerap transien); 4xx/2xx/3xx final.
+            if resp.status_code >= 500 and attempt < self._retries:
+                self.retry_log.append((method, str(url), attempt + 1, f"http:{resp.status_code}"))
+                time.sleep(self._backoff * (attempt + 1))
+                continue
+            return resp
+        return resp  # retries habis pada 5xx -> kembalikan respons 5xx terakhir apa adanya
+
+    def get(self, url, **kwargs):
+        return self.request("GET", url, **kwargs)
+
+    def close(self):
+        return self._c.close()
+
+    def __getattr__(self, name):
+        # Delegasikan atribut/method lain (headers, base_url, dll.) ke client asli.
+        return getattr(self._c, name)
 
 class TestExecutionResult(BaseModel):
     # Domain model, not a test class — tells pytest not to try collecting it
@@ -37,7 +91,12 @@ class DeterministicRunner:
 
     def __init__(self, session_manager: SessionManager):
         self.session_manager = session_manager
-        self.client = httpx.Client(base_url=config.base_url, timeout=config.timeout_seconds)
+        # Bungkus dengan retry transien (5xx + timeout/transport-error) — RENCANA-PERBAIKAN P1.
+        self.client = _RetryingHTTPClient(
+            httpx.Client(base_url=config.base_url, timeout=config.timeout_seconds),
+            retries=getattr(config, "probe_retries", 2),
+            backoff=getattr(config, "probe_retry_backoff", 0.4),
+        )
         self._last_hpp_used = False
         self._last_own_value = None
 

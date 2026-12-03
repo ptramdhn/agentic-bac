@@ -28,6 +28,13 @@ class TargetConfig(BaseModel):
     # A concrete string (e.g. "/api/login") overrides auto-discovery when the caller knows it.
     login_endpoint: Optional[str] = None
     timeout_seconds: float = 10.0
+    # RENCANA-PERBAIKAN P1 — robustness terhadap kegagalan transien.
+    # Satu HTTP 500 transien atau timeout pada probe jika tidak diulang akan menjadi
+    # false-negative permanen (teramati: POST /api/BasketItems 500, GET /api/Users timeout),
+    # memperbesar variasi antar-run. Runner mengulang probe pada 5xx & timeout/transport-error
+    # (TIDAK pada 4xx/2xx/3xx yang bermakna). Bounded agar budget request tetap terkendali.
+    probe_retries: int = 2
+    probe_retry_backoff: float = 0.4
     users: Dict[str, UserCredential] = Field(default_factory=dict)
 
     def is_local_target(self) -> bool:
