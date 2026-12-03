@@ -48,29 +48,33 @@ SESSION = "data/audit_session_step3.json"
 OUTDIR = "data/temperature_sweep"
 
 
-def _wait_for_target(url: str, timeout: float = 90.0) -> bool:
-    import httpx
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            if httpx.get(url, timeout=5).status_code < 400:
-                return True
-        except Exception:
-            pass
-        time.sleep(2)
+from core.target_readiness import wait_for_ready
+
+
+def _restart(cmd: str, url: str, ready_url=None, min_items: int = 0) -> bool:
+    """Reset target lalu PASTIKAN benar-benar kembali (& ter-seed bila ready_url diberikan).
+
+    Retry restart sekali bila belum siap. Return True HANYA bila target siap — RENCANA-PERBAIKAN
+    P1: mencegah kontaminasi senyap seperti 26 Nov (restart gagal diam-diam, run tetap jalan).
+    """
+    for attempt in (1, 2):
+        print(f"  [restart] reset target (percobaan {attempt}): {cmd}", flush=True)
+        subprocess.run(cmd, shell=True, check=False)
+        if wait_for_ready(url, ready_url=ready_url, min_items=min_items,
+                          log=lambda m: print("   " + m, flush=True)):
+            print("  target siap OK" + (" (DB ter-seed)" if ready_url else ""), flush=True)
+            return True
+        print(f"  [warn] target belum siap setelah percobaan {attempt}", flush=True)
+    print("  [ABORT-RUN] target tidak siap setelah 2x restart -> run di-EXCLUDE "
+          "(mencegah kontaminasi state senyap)", flush=True)
     return False
 
 
-def _restart(cmd: str, url: str) -> None:
-    print(f"  [restart] reset target: {cmd}", flush=True)
-    subprocess.run(cmd, shell=True, check=False)
-    print("  target back up OK" if _wait_for_target(url) else "  [warn] target did not return", flush=True)
-
-
 def _run_once(url: str, preset: str, max_steps: int, temperature: float, restart_cmd: str,
-              extra_args: str, run: int, outdir: str):
+              extra_args: str, run: int, outdir: str, ready_url=None, ready_min_items: int = 0):
     if restart_cmd:
-        _restart(restart_cmd, url)
+        if not _restart(restart_cmd, url, ready_url, ready_min_items):
+            return None   # run di-exclude: jangan audit di atas state yang meragukan
     for pth in (REPORT, SESSION):          # never reuse a previous run's numbers
         if os.path.exists(pth):
             os.remove(pth)
@@ -100,6 +104,12 @@ def main() -> None:
     ap.add_argument("--extra-args", default="", help="extra args for main.py")
     ap.add_argument("--restart-cmd", default=os.environ.get("RESTART_CMD", ""),
                     help="reset the target before each run (keeps runs comparable)")
+    ap.add_argument("--ready-url", default=os.environ.get("READY_URL", ""),
+                    help="endpoint ber-data untuk memastikan DB ter-seed setelah restart "
+                         "(mis. http://localhost:3000/api/Products). Kosong = cukup cek root hidup.")
+    ap.add_argument("--ready-min-items", type=int, default=int(os.environ.get("READY_MIN_ITEMS", "0")),
+                    help="minimal jumlah item di --ready-url agar dianggap ter-seed "
+                         "(default 0 = cukup HTTP 200).")
     ap.add_argument("--shuffle", action="store_true",
                     help="randomise the order of ALL (temp,run) executions so temperature is "
                          "not correlated with run order / wall-clock (de-confounds the design)")
@@ -118,6 +128,7 @@ def main() -> None:
                        "shuffle": args.shuffle, "seed": args.seed,
                        "exec_schedule": [[t, i] for t, i in schedule],
                        "restart_cmd": args.restart_cmd, "extra_args": args.extra_args,
+                       "ready_url": args.ready_url, "ready_min_items": args.ready_min_items,
                        "per_temp": summary, "raw": results}, f, indent=2)
 
     # Full execution schedule: every (temperature, run) pair. By default grouped by
@@ -134,7 +145,8 @@ def main() -> None:
     for pos, (t, i) in enumerate(schedule, 1):
         print(f"\n--- [{pos}/{len(schedule)}] T={t}  run {i}/{args.runs} ---", flush=True)
         row = _run_once(args.url, args.preset, args.max_steps, t, args.restart_cmd,
-                        args.extra_args, i, args.outdir)
+                        args.extra_args, i, args.outdir,
+                        ready_url=args.ready_url or None, ready_min_items=args.ready_min_items)
         if row is None:
             print("    no evaluation report -> run excluded", flush=True)
             continue

@@ -49,28 +49,26 @@ SESSION = "data/audit_session_step3.json"
 OUTDIR = "data/eval_runs"
 
 
-def _wait_for_target(url: str, timeout: float = 60.0) -> bool:
-    """Poll the target URL until it answers 2xx/3xx or the timeout elapses."""
-    import httpx
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            if httpx.get(url, timeout=5).status_code < 400:
-                return True
-        except Exception:
-            pass
-        time.sleep(2)
+from core.target_readiness import wait_for_ready
+
+
+def _restart_target(cmd: str, url: str, ready_url=None, min_items: int = 0) -> bool:
+    """Reset target lalu PASTIKAN benar-benar kembali (& ter-seed bila ready_url diberikan).
+
+    Retry restart sekali bila belum siap. Return True HANYA bila target siap — RENCANA-PERBAIKAN
+    P1: mencegah kontaminasi senyap (restart gagal diam-diam, run tetap jalan di state lama).
+    """
+    for attempt in (1, 2):
+        print(f"\n[restart] Restarting target (percobaan {attempt}): {cmd}", flush=True)
+        subprocess.run(cmd, shell=True, check=False)
+        if wait_for_ready(url, ready_url=ready_url, min_items=min_items,
+                          log=lambda m: print("   " + m, flush=True)):
+            print("   target siap OK" + (" (DB ter-seed)" if ready_url else ""), flush=True)
+            return True
+        print(f"   [warn] target belum siap setelah percobaan {attempt}", flush=True)
+    print("   [ABORT-RUN] target tidak siap setelah 2x restart -> run di-EXCLUDE "
+          "(mencegah kontaminasi state senyap)", flush=True)
     return False
-
-
-def _restart_target(cmd: str, url: str) -> None:
-    """Run a user-supplied restart command, then wait for the target to come back up."""
-    print(f"\n[restart] Restarting target: {cmd}", flush=True)
-    subprocess.run(cmd, shell=True, check=False)
-    if _wait_for_target(url):
-        print("   target is back up OK", flush=True)
-    else:
-        print("   [warn] target did not come back within timeout", flush=True)
 
 
 def main() -> None:
@@ -88,6 +86,12 @@ def main() -> None:
     ap.add_argument("--restart-cmd", default=os.environ.get("RESTART_CMD", ""),
                     help="shell command to reset/restart the target before each run "
                          "(keeps destructive runs comparable). Empty = no restart.")
+    ap.add_argument("--ready-url", default=os.environ.get("READY_URL", ""),
+                    help="endpoint ber-data untuk memastikan DB ter-seed setelah restart "
+                         "(mis. http://localhost:3000/api/Products). Kosong = cukup cek root hidup.")
+    ap.add_argument("--ready-min-items", type=int, default=int(os.environ.get("READY_MIN_ITEMS", "0")),
+                    help="minimal jumlah item di --ready-url agar dianggap ter-seed "
+                         "(default 0 = cukup HTTP 200).")
     args = ap.parse_args()
 
     os.makedirs(args.outdir, exist_ok=True)
@@ -97,7 +101,10 @@ def main() -> None:
     for i in range(1, args.runs + 1):
         print(f"\n{'='*60}\nRUN {i}/{args.runs}  (T={args.temperature})\n{'='*60}", flush=True)
         if args.restart_cmd:
-            _restart_target(args.restart_cmd, args.url)
+            if not _restart_target(args.restart_cmd, args.url,
+                                   args.ready_url or None, args.ready_min_items):
+                print(f"RUN {i}: target tidak siap -> run excluded", flush=True)
+                continue   # jangan audit di atas state yang meragukan
         # Remove the previous run's outputs so a crashed run can never reuse stale numbers.
         for pth in (REPORT, SESSION):
             if os.path.exists(pth):
@@ -140,6 +147,7 @@ def main() -> None:
         json.dump({"url": args.url, "preset": args.preset, "temperature": args.temperature,
                    "max_steps": args.max_steps, "extra_args": args.extra_args,
                    "restart_cmd": args.restart_cmd, "runs_requested": args.runs,
+                   "ready_url": args.ready_url, "ready_min_items": args.ready_min_items,
                    "summary": summary, "runs": results}, f, indent=2)
     print(f"\nDetail tersimpan di {args.outdir}/")
 
