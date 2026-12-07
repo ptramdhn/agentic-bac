@@ -38,9 +38,11 @@ class ScriptedLLM:
         self._responses = list(responses)
         self.calls = 0
         self.seen_message_counts = []
+        self.seen_tools = []   # set nama tool yang ditawarkan tiap panggilan
 
     def chat_completion(self, messages, tools=None, temperature=0.2):
         self.seen_message_counts.append(len(messages))
+        self.seen_tools.append({(t.get("function") or {}).get("name") for t in (tools or [])})
         idx = min(self.calls, len(self._responses) - 1)
         self.calls += 1
         return self._responses[idx]
@@ -271,6 +273,24 @@ def test_agent_loop_harvests_finds_and_reports(patched_config, mock_server):
     assert "GET /rest/basket/{id}" in report.tested_paths
     # The final synthesis came through
     assert "Audit complete" in report.summary
+
+
+def test_succeeded_one_shot_tool_removed_from_tool_menu(patched_config, mock_server):
+    """Hard guard: setelah harvest_user_sessions SUKSES, ia tak lagi ditawarkan ke LLM di langkah
+    berikutnya -> agent tak bisa membuang step budget memanggilnya ulang (cegah collapse loop recon)."""
+    from agent.controller import AgentController
+
+    controller = AgentController(base_url=mock_server.base_url)
+    controller.llm_client = ScriptedLLM([
+        _resp(tool_calls=[_tool_call("c1", "harvest_user_sessions", {})], reasoning="Auth dulu."),
+        _resp(content="Selesai.", reasoning="Stop."),
+    ])
+    controller.run_audit(max_steps=4)
+
+    seen = controller.llm_client.seen_tools
+    assert "harvest_user_sessions" in seen[0], "langkah 1 harus menawarkan harvest"
+    assert "harvest_user_sessions" not in seen[1], \
+        "langkah 2 TIDAK boleh menawarkan harvest (sudah sukses) — cegah budget terbuang"
 
 
 def test_agent_loop_immediate_final_answer(patched_config, mock_server):

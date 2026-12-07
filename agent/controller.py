@@ -214,9 +214,16 @@ class AgentController:
             if briefing:
                 compact_messages = compact_messages + [{"role": "user", "content": briefing}]
 
+            # HARD GUARD (RENCANA-PERBAIKAN): setelah one-shot setup tool SUKSES, buang ia dari
+            # menu tool yang ditawarkan ke LLM — agent jadi TAK BISA membuang step budget
+            # memanggilnya ulang. Guard SKIPPED di bawah tetap ada sebagai backstop. Mencegah
+            # collapse tipe "loop recon" (teramati 1x: 19 step terbuang di harvest SKIPPED ->
+            # coverage 28.57%); guard SKIPPED lama bersifat soft (LLM bisa mengabaikannya).
+            available_tools = [t for t in TOOL_DEFINITIONS
+                               if t.get("function", {}).get("name") not in done_once]
             llm_resp = self.llm_client.chat_completion(
                 messages=compact_messages,
-                tools=TOOL_DEFINITIONS,
+                tools=available_tools,
                 # temperature omitted on purpose -> uses the client's configured value
                 # (TEMPERATURE env var), so a thesis can sweep it without code changes.
             )
