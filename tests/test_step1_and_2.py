@@ -572,6 +572,52 @@ def test_vertical_escalation_ignores_non_auth_4xx_for_anonymous(patched_config, 
     runner.close(); sm.close()
 
 
+def test_vertical_escalation_suppressed_for_own_user_endpoint(patched_config, mock_server):
+    """
+    FP guard (audit 2026-12-07): endpoint USER terautentikasi (dompet/kartu/profil sendiri)
+    balas 200 ke user & 401 ke anonim — POLA yang SAMA dengan escalation. Tapi hanya memapar
+    data MILIK AKTOR sendiri, jadi ini autentikasi, BUKAN escalation. FP nyata di Juice Shop:
+    /rest/wallet/balance, /api/Cards, /rest/user/authentication-details.
+    """
+    mock_server.add_handler("GET", "/rest/wallet/balance", lambda req: {
+        "status": 200 if req["headers"].get("authorization") else 401,
+        "content_type": "application/json",
+        "body": {"balance": 100, "currency": "USD"} if req["headers"].get("authorization")
+                else {"error": "unauthorized"},
+    })
+    runner, sm = _runner(patched_config)
+    result = runner.test_vertical_privilege_escalation(
+        endpoint_path="/rest/wallet/balance", low_priv_user="user_a"
+    )
+    assert result.is_vulnerable is False, "own-data user endpoint must NOT be flagged as escalation"
+    assert "bukan escalation" in result.evidence.lower()
+    runner.close(); sm.close()
+
+
+def test_vertical_escalation_confirmed_when_foreign_identities_leaked(patched_config, mock_server):
+    """
+    TP guard: rute TANPA nama admin (/api/Users) yang membocorkan rekaman user LAIN ke user
+    biasa TETAP escalation (GT-06). Fix harus tetap menangkapnya via sinyal identitas-asing
+    (respons memuat email selain milik aktor).
+    """
+    mock_server.add_handler("GET", "/api/Users", lambda req: {
+        "status": 200 if req["headers"].get("authorization") else 401,
+        "content_type": "application/json",
+        "body": {"data": [
+            {"id": 1, "email": "admin@juice-sh.op"},
+            {"id": 2, "email": "jim@juice-sh.op"},
+            {"id": 3, "email": "bender@juice-sh.op"},
+        ]} if req["headers"].get("authorization") else {"error": "unauthorized"},
+    })
+    runner, sm = _runner(patched_config)
+    result = runner.test_vertical_privilege_escalation(
+        endpoint_path="/api/Users", low_priv_user="user_a"
+    )
+    assert result.is_vulnerable is True, "leaking OTHER users' records IS escalation"
+    assert "PRIVILEGE ESCALATION" in result.evidence
+    runner.close(); sm.close()
+
+
 # =========================================================================== #
 # Analyzer gate — deterministic runner is the single source of truth
 # =========================================================================== #

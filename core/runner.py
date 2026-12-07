@@ -1054,6 +1054,45 @@ class DeterministicRunner:
             is_html_fallback=is_html_fallback
         )
 
+    # Kosakata permukaan admin/manajemen (generik, bukan rute spesifik target).
+    _ADMIN_SURFACE_HINTS = (
+        "admin", "manage", "management", "superuser", "root", "internal",
+        "backoffice", "back-office", "console", "super",
+    )
+
+    def _vertical_priv_evidence(self, response, low_priv_user: str, endpoint_path: str) -> bool:
+        """True HANYA bila 2xx si low-priv benar menyentuh permukaan PRIVILEGED.
+
+        Dua sinyal generik (target-agnostik), bukan sekadar "user dapat 200":
+        1. Rute ber-nama admin/manajemen.
+        2. Respons memuat identitas (email) selain milik aktor -> data lintas-user/admin
+           (mis. GET /api/Users membocorkan daftar semua user). Respons yang hanya memuat
+           data aktor sendiri (dompet/kartu/profil sendiri) TIDAK memenuhi -> bukan escalation.
+        """
+        import re
+        if any(h in endpoint_path.lower() for h in self._ADMIN_SURFACE_HINTS):
+            return True
+        try:
+            body = (response.text or "").lower()
+        except Exception:
+            return False
+        emails = set(re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", body))
+        if not emails:
+            return False
+        own = set()
+        try:
+            sess = self.session_manager.sessions.get(low_priv_user)
+            if sess is not None:
+                if getattr(sess, "email", None):
+                    own.add(str(sess.email).lower())
+                for v in (getattr(sess, "identity", {}) or {}).values():
+                    if isinstance(v, str) and "@" in v:
+                        own.add(v.lower())
+        except Exception:
+            pass
+        # Ada email selain milik aktor -> data identitas lain terpapar -> escalation sejati.
+        return bool(emails - own)
+
     def test_vertical_privilege_escalation(
         self,
         endpoint_path: str,
@@ -1119,7 +1158,15 @@ class DeterministicRunner:
 
         # Escalation requires that the LOW-PRIV user succeeds where an ANONYMOUS caller is
         # explicitly denied by authorization.
-        is_vuln = authorized_2xx and anon_denied
+        #
+        # ANTI-FALSE-POSITIVE (akar FP yang ditemukan audit 2026-12-07): "anon ditolak +
+        # user dapat 200" SAJA hanyalah AUTENTIKASI biasa — setiap endpoint login-only milik
+        # user cocok (dompet sendiri, kartu sendiri, profil sendiri). Itu BUKAN privilege
+        # escalation. Escalation sejati menuntut bukti bahwa 2xx si low-priv menyentuh
+        # PERMUKAAN PRIVILEGED: rute ber-nama admin, ATAU respons memuat data identitas LAIN
+        # (daftar admin / rekaman lintas-user), bukan sekadar data milik aktor sendiri.
+        priv_evidence = self._vertical_priv_evidence(response, low_priv_user, endpoint_path)
+        is_vuln = authorized_2xx and anon_denied and priv_evidence
 
         # NEW: unauthenticated access to an ADMIN-class function is itself a vertical flaw.
         # Previously this branch reported "SECURE: no authorization boundary exists" whenever
@@ -1163,8 +1210,17 @@ class DeterministicRunner:
             )
         elif is_vuln:
             evidence = (
-                f"PRIVILEGE ESCALATION: User '{low_priv_user}' accessed admin endpoint '{endpoint_path}' "
-                f"with HTTP {response.status_code}, while an anonymous caller was denied (HTTP {anon_response.status_code})."
+                f"PRIVILEGE ESCALATION: User '{low_priv_user}' accessed privileged endpoint '{endpoint_path}' "
+                f"with HTTP {response.status_code} (anonymous denied HTTP {anon_response.status_code}), and the "
+                f"response reveals privileged/cross-user data — not just the actor's own record."
+            )
+        elif authorized_2xx and anon_denied:
+            # Anon ditolak, user diizinkan, TAPI tak ada data privileged/lintas-user:
+            # ini endpoint USER terautentikasi biasa (dompet/kartu/profil sendiri) — bukan escalation.
+            evidence = (
+                f"SECURE: '{endpoint_path}' adalah endpoint USER terautentikasi "
+                f"(anonim ditolak HTTP {anon_response.status_code}, user HTTP {response.status_code}) "
+                f"namun tidak memaparkan data privileged/lintas-user — ini autentikasi, bukan escalation."
             )
         elif authorized_2xx:
             evidence = (
