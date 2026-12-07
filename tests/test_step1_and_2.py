@@ -572,6 +572,20 @@ def test_vertical_escalation_ignores_non_auth_4xx_for_anonymous(patched_config, 
     runner.close(); sm.close()
 
 
+def test_horizontal_idor_populates_recovery_trace(patched_config, mock_server):
+    """Observability: tiap probe horizontal mengisi recovery_trace (jejak write-recovery:
+    final_status/hpp/enum/no_effect/body) agar kegagalan write bisa didiagnosis dari log."""
+    mock_server.add_json("GET", "/api/BasketItems/1", {"id": 1, "owner": "user_b"})
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/BasketItems/{id}", acting_user="user_a",
+        target_owner="user_b", object_id=1, method="GET", param_name="id",
+    )
+    assert isinstance(result.recovery_trace, list) and len(result.recovery_trace) >= 1
+    assert "final_status=" in result.recovery_trace[0]
+    runner.close(); sm.close()
+
+
 def test_vertical_escalation_suppressed_for_own_user_endpoint(patched_config, mock_server):
     """
     FP guard (audit 2026-12-07): endpoint USER terautentikasi (dompet/kartu/profil sendiri)

@@ -335,6 +335,7 @@ class ToolExecutor:
                     "reasoning": verdict.reasoning,
                     "leaked_indicators": verdict.leaked_data_indicators,
                     "evidence_summary": verdict.evidence_summary,
+                    "recovery_trace": getattr(exec_result, "recovery_trace", []),
                     "poc": poc_data
                 }
 

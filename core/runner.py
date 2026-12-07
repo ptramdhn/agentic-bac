@@ -83,6 +83,10 @@ class TestExecutionResult(BaseModel):
     # True when the target answered with the SPA index.html shell (frontend router fallback)
     # instead of real API data. Analyzer MUST treat this as non-vulnerable to avoid false positives.
     is_html_fallback: bool = False
+    # Observability (RENCANA-PERBAIKAN): jejak jalur write-recovery (read-before-write, HPP,
+    # enumerasi object-id) untuk mendiagnosis kenapa sebuah WRITE gagal/terlewat. Hanya catatan,
+    # tidak memengaruhi vonis. Terisi pada test_horizontal_idor; kosong untuk skenario lain.
+    recovery_trace: List[str] = []
 
 class DeterministicRunner:
     # How many neighbouring object ids to try when a probe returns 404 (no such object).
@@ -436,6 +440,7 @@ class DeterministicRunner:
         self._last_hpp_used = False   # reset per invocation; it gates post-processing
         self._enum_hit_id = None      # id discovered by enumeration this call (evidence note)
         self._last_enum_candidates = []
+        self._recovery_trace = []     # observability: jejak jalur write-recovery (lihat recovery_trace)
 
         # FORM-AWARE CORRECTION: when the page declares its own form, that declaration is
         # authoritative. An LLM-supplied param_name is only a guess (it often says "id"),
@@ -1038,6 +1043,20 @@ class DeterministicRunner:
                 f"SECURE: Access denied with HTTP status {response.status_code}."
             )
 
+        # Observability (tak memengaruhi vonis): rangkum jalur write-recovery agar bisa
+        # didiagnosis kenapa sebuah WRITE gagal/terlewat (BasketItems-500, reviews-no-record).
+        try:
+            _cands = getattr(self, "_last_enum_candidates", []) or []
+            _body_snip = (response.text or "")[:200].replace("\n", " ")
+            self._recovery_trace.append(
+                f"{req_method} final_status={response.status_code} is_vuln={is_vuln} "
+                f"no_effect={no_effect} hpp_used={getattr(self, '_last_hpp_used', False)} "
+                f"enum_ran={len(_cands) > 0} enum_candidates={len(_cands)} "
+                f"enum_hit_id={getattr(self, '_enum_hit_id', None)} body_snip={_body_snip!r}"
+            )
+        except Exception:
+            pass
+
         return TestExecutionResult(
             scenario="Horizontal IDOR Access Test",
             target_url=f"{config.base_url}{url_path}",
@@ -1051,7 +1070,8 @@ class DeterministicRunner:
             response_body=self._evidence_body(response.text),
             is_vulnerable=is_vuln,
             evidence=evidence,
-            is_html_fallback=is_html_fallback
+            is_html_fallback=is_html_fallback,
+            recovery_trace=list(getattr(self, "_recovery_trace", [])),
         )
 
     # Kosakata permukaan admin/manajemen (generik, bukan rute spesifik target).
