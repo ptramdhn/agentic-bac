@@ -17,12 +17,19 @@ Sistem ini **hibrida**, bukan "penalaran agentic murni":
 Kemampuan **deteksi inti ada di runner**. LLM mengarahkan; runner yang membuktikan.
 
 ## 2. Klaim yang DIPERTAHANKAN (ada buktinya)
-- Pada benchmark Juice Shop (run dengan reset state berfungsi), sistem **mendeteksi 5 dari 6**
-  kerentanan IDOR/BFLA server-side secara **andal**: baca keranjang, tulis keranjang (HPP),
-  forged review, daftar user admin, hapus feedback.
-- **POST /api/Feedbacks = batas kapabilitas** (gagal menyusun request valid) — diakui jujur,
-  bukan disembunyikan.
-- **Nol false positive** pada endpoint negatif yang diuji — DENGAN catatan di poin 4.
+- Pada benchmark Juice Shop, sistem **mendeteksi 5 dari 6** kerentanan IDOR/BFLA server-side
+  (baca keranjang, tulis keranjang via HPP, forged review, daftar user admin, hapus feedback) —
+  tetapi **tidak seragam andal** (data sweep 25 run acak): **2 stabil ≥96%** (baca keranjang,
+  hapus feedback), **3 goyah ~88–92%** (tulis keranjang, forged review, daftar user admin) akibat
+  **kegagalan transien** (HTTP 500/timeout) dan **enumerasi** yang sedang diperbaiki (retry 5xx/
+  timeout sudah; enumerasi menyusul).
+- **POST /api/Feedbacks = batas kapabilitas** (gagal menyusun request valid: butuh captcha) —
+  diakui jujur, bukan disembunyikan.
+- **Nol false positive DI DALAM 14-GT** (Precision 100% bersifat **benchmark-relative**). Di
+  **luar GT** sistem memancarkan flag yang **sebagian false positive** (endpoint user-scoped
+  seperti dompet/kartu disalahartikan sebagai escalation; mutasi akun sendiri disalahartikan
+  lintas-user) — jalur **vertical sudah diperbaiki**; jalur **horizontal diakui sebagai limitasi**
+  (butuh read-back verification). Jadi "zero FP" **tidak** diklaim secara umum.
 
 ## 3. Klaim yang DITARIK (tidak lagi diklaim)
 - Temperature berpengaruh pada kinerja (rentang 0.0–1.0) — **tidak terbukti**.
@@ -41,11 +48,18 @@ Kemampuan **deteksi inti ada di runner**. LLM mengarahkan; runner yang membuktik
 5. **Deteksi banyak digerakkan runner deterministik**, bukan LLM.
 6. **Reproducibility** — kode berada di bawah Git sejak 28 Nov 2026; kondisi sebelum itu tidak
    dapat ditelusuri ke commit.
+7. **Precision 100% bersifat benchmark-relative (bukan anti-FP umum)** — dihitung hanya atas
+   14-GT. Di luar GT sistem menghasilkan false positive (endpoint user-scoped dikira escalation;
+   mutasi akun sendiri dikira lintas-user). Vonis FP vertical sudah diperbaiki; horizontal belum
+   (butuh read-back verification). Precision pada seluruh permukaan baru terukur setelah perbaikan
+   itu divalidasi pada target hidup.
 
 ## 5. Kontribusi ilmiah yang SEBENARNYA
 Bukan "detektor sempurna", melainkan:
-- **(a) Arsitektur hibrida** LLM-orkestrasi + runner eksploit **generik** (read-before-write &
-  HPP yang tidak meng-hardcode rute/field target).
+- **(a) Arsitektur hibrida** LLM-orkestrasi + runner eksploit yang **sebagian besar target-agnostik**
+  (read-before-write & HPP tidak meng-hardcode rute target; vonis dari HTTP live, bukan daftar) —
+  dengan pengakuan jujur: masih ada **kosakata REST terkurasi** (mis. basket/feedback/review) dan
+  **scaffolding preset** (default akun/URL), jadi bukan klaim "nol hardcode" mutlak.
 - **(b) Temuan metodologis** (nilai utama): **manajemen state adalah ancaman validitas kritis
   dan sering terlewat** pada pengujian keamanan **agentic yang bersifat destruktif** —
   ditunjukkan empiris (reset rusak→berfungsi mengubah hasil drastis; kontaminasi antar-langkah
