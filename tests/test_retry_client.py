@@ -29,10 +29,18 @@ class _FakeClient:
 def test_retry_recovers_transient_5xx():
     # BasketItems: 500 transien lalu 200 -> deteksi tidak boleh hilang.
     c = _RetryingHTTPClient(_FakeClient([500, 200]), retries=2, backoff=0)
-    resp = c.request("POST", "/api/BasketItems")
+    resp = c.request("GET", "/api/BasketItems")
     assert resp.status_code == 200
     assert c._c.calls == 2
     assert len(c.retry_log) == 1
+
+
+def test_write_not_retried_blindly():
+    # Write yang dibalas 5xx mungkin sudah diterapkan -> JANGAN diulang (cegah duplikasi/state kotor).
+    c = _RetryingHTTPClient(_FakeClient([500, 200]), retries=2, backoff=0)
+    resp = c.request("POST", "/api/BasketItems")
+    assert resp.status_code == 500
+    assert c._c.calls == 1
 
 
 def test_retry_recovers_timeout():

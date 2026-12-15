@@ -11,6 +11,10 @@ from core.session_manager import SessionManager
 from core.config import config
 
 
+# Keys an LLM planner adds to explain its own intent; never real resource fields.
+_ANNOTATION_KEYS = frozenset({"reason", "rationale", "purpose", "justification", "explanation"})
+
+
 class _RetryingHTTPClient:
     """Pembungkus tipis httpx.Client yang mengulang kegagalan TRANSIEN sebelum menyerah.
 
@@ -26,6 +30,10 @@ class _RetryingHTTPClient:
     """
 
     _RETRYABLE_EXC = (httpx.TimeoutException, httpx.TransportError)
+    # Hanya method idempoten yang boleh diulang. Write (POST/PUT/PATCH/DELETE) yang menerima
+    # 5xx/timeout MUNGKIN sudah diterapkan server; mengulangnya bisa menggandakan record dan
+    # mengotori state (koreksi 2026-12: retry buta pada write = state lebih kotor).
+    _IDEMPOTENT = frozenset({"GET", "HEAD", "OPTIONS"})
 
     def __init__(self, client: "httpx.Client", retries: int = 2, backoff: float = 0.4):
         self._c = client
@@ -36,6 +44,8 @@ class _RetryingHTTPClient:
 
     def request(self, method: str, url, **kwargs):
         resp = None
+        if str(method).upper() not in self._IDEMPOTENT:
+            return self._c.request(method, url, **kwargs)   # write: satu kali, tanpa retry buta
         for attempt in range(self._retries + 1):
             try:
                 resp = self._c.request(method, url, **kwargs)
@@ -328,6 +338,30 @@ class DeterministicRunner:
             return retry
         return None
 
+    def _state_snapshot(self, path_template: str, user: str, object_id: Any = None) -> str:
+        """Observability (read-only GET, tidak memengaruhi vonis): ringkasan koleksi sebuah
+        resource dari sudut pandang `user` — status, jumlah item, id-nya. Dipakai sebelum &
+        sesudah write-probe untuk menjawab 'apa isi state korban saat probe terjadi'."""
+        try:
+            import re as _re, json as _json
+            coll = _re.sub(r"/\{[^}]+\}$", "", path_template).rstrip("/") or path_template
+            coll = _re.sub(r"\{[a-zA-Z0-9_-]+\}", str(object_id if object_id is not None else 1), coll)
+            r = self.client.get(coll, headers=self.session_manager.get_auth_header(user))
+            n, ids = None, []
+            try:
+                j = _json.loads(r.text)
+                items = j.get("data") if isinstance(j, dict) else j
+                if isinstance(items, dict):
+                    items = items.get("products") or items.get("items") or [items]
+                if isinstance(items, list):
+                    n = len(items)
+                    ids = [i.get("id") for i in items[:10] if isinstance(i, dict)]
+            except Exception:
+                pass
+            return f"GET {coll} as={user} status={r.status_code} n_items={n} ids={ids}"
+        except Exception as exc:  # snapshot tak boleh menggagalkan probe
+            return f"snapshot_error={type(exc).__name__}"
+
     def _read_sample(self, path: str, acting_user: str,
                      prefer_owner: Optional[str] = None) -> Optional[Any]:
         """
@@ -437,10 +471,21 @@ class DeterministicRunner:
         req_method = method.upper()
         headers = self.session_manager.get_auth_header(acting_user)
         request_body = None
+        # A planner-supplied payload that carries ONLY annotation keys (e.g. {"reason": ...})
+        # has no resource fields: sent as the body it is a malformed request (observed: HTTP
+        # 500 / 404 on write probes in exactly the runs where the LLM did this). Drop the
+        # annotations; if nothing is left, behave as if no payload was given so the
+        # read-before-write branch builds a well-formed body from a real record.
+        if isinstance(payload, dict):
+            _real = {k: v for k, v in payload.items() if str(k).lower() not in _ANNOTATION_KEYS}
+            payload = _real or None
         self._last_hpp_used = False   # reset per invocation; it gates post-processing
         self._enum_hit_id = None      # id discovered by enumeration this call (evidence note)
         self._last_enum_candidates = []
         self._recovery_trace = []     # observability: jejak jalur write-recovery (lihat recovery_trace)
+        _state_before = None
+        if req_method != "GET":
+            _state_before = self._state_snapshot(path_template, target_owner, object_id)
 
         # FORM-AWARE CORRECTION: when the page declares its own form, that declaration is
         # authoritative. An LLM-supplied param_name is only a guess (it often says "id"),
@@ -1047,7 +1092,12 @@ class DeterministicRunner:
         # didiagnosis kenapa sebuah WRITE gagal/terlewat (BasketItems-500, reviews-no-record).
         try:
             _cands = getattr(self, "_last_enum_candidates", []) or []
-            _body_snip = (response.text or "")[:200].replace("\n", " ")
+            _lim = 400 if response.status_code >= 500 else 200
+            _body_snip = (response.text or "")[:_lim].replace("\n", " ")
+            if _state_before is not None:
+                self._recovery_trace.append(
+                    f"state_before: {_state_before} | state_after: "
+                    f"{self._state_snapshot(path_template, target_owner, object_id)}")
             self._recovery_trace.append(
                 f"{req_method} final_status={response.status_code} is_vuln={is_vuln} "
                 f"no_effect={no_effect} hpp_used={getattr(self, '_last_hpp_used', False)} "

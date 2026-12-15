@@ -762,3 +762,42 @@ def test_runner_public_resource_not_flagged_as_idor(patched_config, mock_server)
     assert result.is_vulnerable is False, "public 200 must not be an IDOR"
     assert "SECURE" in result.evidence
     runner.close(); sm.close()
+
+
+def test_annotation_only_payload_falls_back_to_read_before_write(patched_config, mock_server):
+    """
+    Regresi (analisis 2026-12): LLM kadang kirim payload={"reason": ...} (hanya anotasi).
+    Dulu dipakai apa adanya sebagai body -> request malformed (500/404) -> FN pada tepat
+    run yang LLM-nya berbuat begitu. Kini key anotasi dibuang; bila kosong, runner
+    memakai read-before-write sehingga body berasal dari record nyata.
+    """
+    mock_server.add_json("GET", "/api/BasketItems",
+                         {"data": [{"id": 1, "BasketId": 3, "ProductId": 5, "quantity": 1}]})
+    mock_server.add_json("POST", "/api/BasketItems", {"status": "success", "data": {"id": 99}})
+    runner, sm = _runner(patched_config)
+    runner.test_horizontal_idor(
+        path_template="/api/BasketItems", acting_user="user_a", target_owner="user_b",
+        object_id=3, method="POST", param_name="bid",
+        payload={"reason": "Probe ownership binding on write"},
+    )
+    posts = [r for r in mock_server.requests if r.get("method") == "POST" and r.get("path") == "/api/BasketItems"]
+    assert posts, "write probe was never sent"
+    body = str(posts[0].get("body"))
+    assert "ProductId" in body, f"body must be built from a real record, got: {body}"
+    assert "reason" not in body
+    runner.close(); sm.close()
+
+
+def test_write_probe_records_victim_state_snapshot(patched_config, mock_server):
+    """Observability: write-probe merekam state koleksi korban sebelum & sesudah (read-only)."""
+    mock_server.add_json("GET", "/api/BasketItems",
+                         {"data": [{"id": 1, "BasketId": 3, "ProductId": 5, "quantity": 1}]})
+    mock_server.add_json("POST", "/api/BasketItems", {"status": "success", "data": {"id": 99}})
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/BasketItems", acting_user="user_a", target_owner="user_b",
+        object_id=3, method="POST", param_name="bid",
+    )
+    snap = [t for t in result.recovery_trace if t.startswith("state_before:")]
+    assert snap and "n_items=1" in snap[0] and "state_after:" in snap[0]
+    runner.close(); sm.close()
