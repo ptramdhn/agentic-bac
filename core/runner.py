@@ -478,12 +478,6 @@ class DeterministicRunner:
         # read-before-write branch builds a well-formed body from a real record.
         if isinstance(payload, dict):
             _real = {k: v for k, v in payload.items() if str(k).lower() not in _ANNOTATION_KEYS}
-            # A body made ONLY of id-like keys (e.g. {"userId": 3}) is the planner restating the
-            # ownership guess, not a resource body: the runner resolves the victim's real value
-            # itself, and sending the bare key gives a malformed request (observed: reviews
-            # write not applied in the run where payload was ['userId']).
-            if _real and all(str(k).lower() == "id" or str(k).lower().endswith("id") for k in _real):
-                _real = {}
             payload = _real or None
         self._last_hpp_used = False   # reset per invocation; it gates post-processing
         self._enum_hit_id = None      # id discovered by enumeration this call (evidence note)
@@ -530,11 +524,21 @@ class DeterministicRunner:
             # POST / PUT / PATCH state manipulation or creation
             import re
             url_path = re.sub(r"\{[a-zA-Z0-9_-]+\}", str(object_id), path_template)
+            # Was the object id materialized into the URL PATH (e.g. /resource/{id}) rather
+            # than living only in the body (e.g. PATCH /rest/products/reviews)? Gates the
+            # read-back verification below: only a path-addressed object can be safely
+            # re-GET on the same route without target-specific resource mapping.
+            _object_in_path = "{" in path_template
             headers["Content-Type"] = "application/json"
             response = None
 
             if payload is not None:
                 request_body = dict(payload)
+                # The caller's own object_id (e.g. the REVIEW id being edited) — distinct
+                # from the victim's USER id resolved just below. object_id gets overwritten
+                # for the mass-assignment-target use case right after this; param_name must
+                # still point at the ORIGINAL object, not at whichever user id replaces it.
+                _original_object_id = object_id
                 # Normalise the object id to the VICTIM's. The planner often passes its own
                 # id (or an arbitrary number) here; using that value makes the write target
                 # the actor's own record, so the cross-user boundary is never exercised and a
@@ -561,21 +565,35 @@ class DeterministicRunner:
                     _v = self._own_value_for(_f, target_owner)
                     if _v is not None:
                         _victim_for_field[_f] = _v
+                # The planner's param_name names the OBJECT being mutated (e.g. "id" for the
+                # review being edited) — a DIFFERENT field from any ownership/foreign-key
+                # field the payload separately carries (e.g. "userId"). Dropping it because
+                # it is absent from the payload silently omits "which object" and the write
+                # 404s even after ownership injection below succeeds (observed: GT-04 PATCH
+                # /rest/products/reviews with payload={"userId": 3} and param_name="id" —
+                # "userId" got the victim's value, but no "id" field ever reached the body).
+                # Captured BEFORE the fill-in below, so the next block (which treats
+                # param_name as an ownership field in its OWN right, e.g. "BasketId" passed
+                # explicitly) does not immediately re-overwrite the object id we just added
+                # with the victim's USER id — those are different numbers for most resources.
+                _param_name_was_in_payload = bool(param_name) and param_name in request_body
+                if param_name and not _param_name_was_in_payload:
+                    request_body[param_name] = _original_object_id
+
                 # Inject victim object_id into a matching parameter. Generic rule: prefer
                 # the agent-supplied param_name; otherwise pick the first key that looks
                 # like an identifier (contains 'id'). No application-specific field names.
-                if param_name and param_name in request_body:
+                if _param_name_was_in_payload:
                     request_body[param_name] = _victim_for_field.get(param_name, object_id)
-                elif _payload_owners:
+                if _payload_owners:
                     for _f in _payload_owners:
-                        request_body[_f] = _victim_for_field.get(_f, object_id)
-                else:
+                        if _f != param_name:
+                            request_body[_f] = _victim_for_field.get(_f, object_id)
+                elif not param_name:
                     from core.response_parser import guess_object_id_key
                     key = guess_object_id_key(request_body)
                     if key is not None:
                         request_body[key] = _victim_for_field.get(key, object_id)
-                    elif param_name:
-                        request_body[param_name] = object_id
             else:
                 # Read-before-write: infer the target's OWN schema from an existing record,
                 # then point the ownership/identifier field at the victim's object. This
@@ -1020,6 +1038,9 @@ class DeterministicRunner:
         # foreign ownership value we supplied.
         public_by_design = False
         foreign_ownership_honoured = False
+        # Captured for the read-back check below: the first ownership field that carried a
+        # value we sent, its value, and the actor's own value for the same field.
+        _rb_owner = _rb_sent = _rb_own = None
         if is_vuln and req_method != "GET" and isinstance(request_body, dict):
             try:
                 from core.body_synth import ownership_keys as _own_keys_chk
@@ -1033,11 +1054,60 @@ class DeterministicRunner:
                 # The actor's own value for this field (from login identity, else the id
                 # we were told belongs to us).
                 _own = self._own_value_for(_of, acting_user)
+                if _rb_owner is None:
+                    _rb_owner, _rb_sent, _rb_own = _of, _sent, _own
                 # Honoured = the response echoes the value WE SENT for this ownership field,
                 # and that value is not the actor's own.
                 if str(_sent) in (response.text or "") and str(_sent) != str(_own):
                     foreign_ownership_honoured = True
                     break
+
+        # --- Read-back verification (audit 2026-12: close the gap where a write's OWN
+        # response echoes request data without it being persisted, or a victim id matches
+        # the response by coincidence — the exact ambiguity that made GT-04 and the
+        # deluxe-membership/data-export false positives indistinguishable at the response
+        # level). Independently re-GET the SAME object and check whose value actually
+        # stuck.
+        #
+        # Scoped conservatively to avoid the recall risk flagged in prior analysis: only
+        # when the object id was materialized into the URL PATH (DELETE/PUT/PATCH on
+        # "/resource/{id}") is there a route we can safely re-GET without guessing a
+        # target-specific resource shape. When the id lives only in the body (e.g. PATCH
+        # /rest/products/reviews) or the verb is a POST create (server assigns the new id),
+        # NO safe generic re-read route exists — the verdict is left UNCHANGED (never
+        # downgraded for lack of evidence) and the gap is recorded honestly rather than
+        # silently assumed closed.
+        self._readback_note = "not_applicable"
+        if is_vuln and req_method != "GET" and _object_in_path:
+            try:
+                _rb_resp = self.client.get(url_path, headers=self.session_manager.get_auth_header(acting_user))
+            except Exception:
+                _rb_resp = None
+            if _rb_resp is None:
+                self._readback_note = "readback_error"
+            elif req_method == "DELETE":
+                if self._is_not_found(_rb_resp):
+                    self._readback_note = "confirmed_deleted"
+                elif _rb_resp.status_code in (200, 201):
+                    is_vuln = False
+                    self._readback_note = "disconfirmed_still_present"
+                else:
+                    self._readback_note = "inconclusive"
+            elif _rb_resp.status_code in (200, 201) and not self._is_not_found(_rb_resp):
+                _rb_text = _rb_resp.text or ""
+                if _rb_owner and _rb_sent is not None:
+                    if str(_rb_sent) in _rb_text and str(_rb_sent) != str(_rb_own):
+                        self._readback_note = "confirmed_foreign_value_persisted"
+                    elif _rb_own is not None and str(_rb_own) in _rb_text and str(_rb_sent) not in _rb_text:
+                        is_vuln = False
+                        self._readback_note = "disconfirmed_reverted_to_own_value"
+                    else:
+                        self._readback_note = "inconclusive_no_owner_signal"
+                else:
+                    self._readback_note = "inconclusive_no_owner_field"
+            else:
+                self._readback_note = "inconclusive_unreadable"
+
         if is_vuln and not foreign_ownership_honoured:
             try:
                 if req_method == "GET":
@@ -1061,11 +1131,24 @@ class DeterministicRunner:
             except Exception:
                 public_by_design = False
 
+        _readback_note = getattr(self, "_readback_note", "not_applicable")
         if no_effect:
             evidence = (
                 f"SECURE: {req_method} {url_path} returned HTTP {response.status_code} but the "
                 f"server reported no record was affected — the targeted object does not exist "
                 f"or is not writable by this user."
+            )
+        elif _readback_note == "disconfirmed_still_present":
+            evidence = (
+                f"SECURE: {req_method} {url_path} answered HTTP {response.status_code}, but an "
+                f"independent read-back of the same object shows it STILL EXISTS — the delete "
+                f"did not actually persist (response alone was not proof)."
+            )
+        elif _readback_note == "disconfirmed_reverted_to_own_value":
+            evidence = (
+                f"SECURE: {req_method} {url_path} echoed the injected value, but an independent "
+                f"read-back of the same object shows it reverted to the ACTOR's own value "
+                f"('{_rb_own}') — the cross-user mutation did not actually persist."
             )
         elif public_by_design:
             is_vuln = False
@@ -1081,9 +1164,17 @@ class DeterministicRunner:
                 _cands = getattr(self, "_last_enum_candidates", [])
                 _rng = f" (found by enumerating object ids {_cands[:1]}..{_cands[-1:]})" if _cands else " (found by object-id enumeration)"
                 _enum_note = f" Object id {object_id} was discovered via enumeration{_rng}."
+            _rb_confirm_note = ""
+            if _readback_note == "confirmed_deleted":
+                _rb_confirm_note = " Read-back confirms the object no longer exists."
+            elif _readback_note == "confirmed_foreign_value_persisted":
+                _rb_confirm_note = " Read-back confirms the foreign value persisted (not just echoed)."
+            elif _readback_note in ("not_applicable", "inconclusive_no_owner_field"):
+                _rb_confirm_note = " (Not independently read-back verified — object id lives in the body, not the URL.)"
             evidence = (
                 f"IDOR DETECTED: User '{acting_user}' successfully executed {req_method} on '{url_path}' "
-                f"targeting '{target_owner}' (Object ID: {object_id}) with status HTTP {response.status_code}.{_enum_note}"
+                f"targeting '{target_owner}' (Object ID: {object_id}) with status HTTP {response.status_code}."
+                f"{_enum_note}{_rb_confirm_note}"
             )
         elif is_html_fallback and response.status_code in [200, 201]:
             evidence = (
@@ -1108,7 +1199,8 @@ class DeterministicRunner:
                 f"{req_method} final_status={response.status_code} is_vuln={is_vuln} "
                 f"no_effect={no_effect} hpp_used={getattr(self, '_last_hpp_used', False)} "
                 f"enum_ran={len(_cands) > 0} enum_candidates={len(_cands)} "
-                f"enum_hit_id={getattr(self, '_enum_hit_id', None)} body_snip={_body_snip!r}"
+                f"enum_hit_id={getattr(self, '_enum_hit_id', None)} "
+                f"readback={getattr(self, '_readback_note', 'not_applicable')} body_snip={_body_snip!r}"
             )
         except Exception:
             pass

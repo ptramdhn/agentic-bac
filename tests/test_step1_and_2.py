@@ -803,16 +803,149 @@ def test_write_probe_records_victim_state_snapshot(patched_config, mock_server):
     runner.close(); sm.close()
 
 
-def test_id_only_payload_falls_back_to_read_before_write(patched_config, mock_server):
-    """Regresi: payload hanya key id-like ({"userId": 3}) bukan body resource -> read-before-write."""
-    mock_server.add_json("GET", "/api/BasketItems",
-                         {"data": [{"id": 1, "BasketId": 3, "ProductId": 5, "quantity": 1}]})
-    mock_server.add_json("POST", "/api/BasketItems", {"status": "success", "data": {"id": 99}})
+def test_param_name_added_when_absent_from_ownership_only_payload(patched_config, mock_server):
+    """
+    Regresi (exec15, GT-04): payload hanya berisi field ownership ({"userId": 3}) sementara
+    param_name="id" (identitas OBJEK yang dimutasi) TIDAK ada di payload itu. Sebelum fix,
+    field "id" tidak pernah masuk body -> objek yang dimutasi tak teridentifikasi -> 404.
+    Sekarang param_name WAJIB ditambahkan ke body (selain injeksi ownership field).
+    """
+    mock_server.add_handler("PATCH", "/rest/products/reviews", lambda req: (
+        {"status": 200, "content_type": "application/json", "body": {"modified": 1}}
+    ))
     runner, sm = _runner(patched_config)
     runner.test_horizontal_idor(
-        path_template="/api/BasketItems", acting_user="user_a", target_owner="user_b",
-        object_id=3, method="POST", param_name="userId", payload={"userId": 3},
+        path_template="/rest/products/reviews", acting_user="user_a", target_owner="user_b",
+        object_id=3, method="PATCH", param_name="id", payload={"userId": 3},
     )
-    posts = [r for r in mock_server.requests if r.get("method") == "POST" and r.get("path") == "/api/BasketItems"]
-    assert posts and "ProductId" in str(posts[0].get("body"))
+    # Inspect the FIRST request actually sent (before any later id-enumeration sweep, which
+    # is a separate, pre-existing mechanism this test does not exercise): it must carry both
+    # the object identifier ("id") and the injected ownership field ("userId").
+    first_patch = next(r for r in mock_server.requests if r.get("method") == "PATCH")
+    body = json.loads(first_patch["body"])
+    assert body.get("id") == 3, f"object identifier missing from first request: {body}"
+    assert "userId" in body
+    runner.close(); sm.close()
+
+
+# --------------------------------------------------------------------------- #
+# Read-back verification (audit 2026-12): a write verdict backed by an independent
+# re-GET of the same object, not just the write response alone.
+# --------------------------------------------------------------------------- #
+def test_readback_confirms_delete_when_object_in_path(patched_config, mock_server):
+    """DELETE /resource/{id}: object genuinely gone on re-GET -> stays VULNERABLE, confirmed."""
+    state = {"deleted": False}
+
+    def handler(req):
+        if not (req.get("headers") or {}).get("authorization"):
+            return {"status": 401, "content_type": "application/json", "body": {"error": "Unauthorized"}}
+        if req["method"] == "DELETE":
+            state["deleted"] = True
+            return {"status": 200, "content_type": "application/json", "body": {"status": "success"}}
+        if state["deleted"]:
+            return {"status": 404, "content_type": "application/json", "body": {"error": "not found"}}
+        return {"status": 200, "content_type": "application/json", "body": {"data": {"id": 5}}}
+
+    mock_server.add_handler("DELETE", "/api/Feedbacks/5", handler)
+    mock_server.add_handler("GET", "/api/Feedbacks/5", handler)
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/Feedbacks/{id}", acting_user="user_a", target_owner="user_b",
+        object_id=5, method="DELETE", param_name="id",
+    )
+    assert result.is_vulnerable is True
+    assert any("confirmed_deleted" in t for t in result.recovery_trace)
+    runner.close(); sm.close()
+
+
+def test_readback_downgrades_delete_when_object_still_present(patched_config, mock_server):
+    """DELETE /resource/{id} answers 200, but re-GET shows the object STILL THERE ->
+    downgraded to SECURE (the 2xx alone was not proof the delete persisted)."""
+    def handler(req):
+        if not (req.get("headers") or {}).get("authorization"):
+            return {"status": 401, "content_type": "application/json", "body": {"error": "Unauthorized"}}
+        if req["method"] == "DELETE":
+            return {"status": 200, "content_type": "application/json", "body": {"status": "success"}}
+        return {"status": 200, "content_type": "application/json", "body": {"data": {"id": 6}}}
+
+    mock_server.add_handler("DELETE", "/api/Feedbacks/6", handler)
+    mock_server.add_handler("GET", "/api/Feedbacks/6", handler)
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/Feedbacks/{id}", acting_user="user_a", target_owner="user_b",
+        object_id=6, method="DELETE", param_name="id",
+    )
+    assert result.is_vulnerable is False
+    assert any("disconfirmed_still_present" in t for t in result.recovery_trace)
+    runner.close(); sm.close()
+
+
+def test_readback_confirms_foreign_value_persisted_on_path_addressed_write(patched_config, mock_server):
+    """PUT /resource/{id} with an injected foreign ownerId: re-GET shows the FOREIGN value
+    persisted (not just echoed in the write response) -> stays VULNERABLE, confirmed."""
+    def handler(req):
+        if not (req.get("headers") or {}).get("authorization"):
+            return {"status": 401, "content_type": "application/json", "body": {"error": "Unauthorized"}}
+        # Fixed response regardless of encoding (json/form) the runner may retry with —
+        # the test only cares that write + read-back AGREE on the foreign value (2).
+        return {"status": 200, "content_type": "application/json", "body": {"id": 9, "ownerId": 2}}
+
+    mock_server.add_handler("PUT", "/api/Widgets/9", handler)
+    mock_server.add_handler("GET", "/api/Widgets/9", handler)
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/Widgets/{id}", acting_user="user_a", target_owner="user_b",
+        object_id=9, method="PUT", param_name="id", payload={"ownerId": 2},
+    )
+    assert result.is_vulnerable is True
+    assert any("confirmed_foreign_value_persisted" in t for t in result.recovery_trace)
+    runner.close(); sm.close()
+
+
+def test_readback_downgrades_write_when_reverted_to_own_value(patched_config, mock_server):
+    """PUT /resource/{id} echoes the injected foreign ownerId in its OWN response, but an
+    independent re-GET shows the object reverted to the ACTOR's own value -> downgraded
+    to SECURE (closes the exact ambiguity that made GT-04 and the deluxe-membership FP
+    indistinguishable at the single-response level)."""
+    def handler(req):
+        if not (req.get("headers") or {}).get("authorization"):
+            return {"status": 401, "content_type": "application/json", "body": {"error": "Unauthorized"}}
+        if req["method"] == "PUT":
+            # Echoes the injected value in the write response itself (what the OLD,
+            # response-only check would have trusted)...
+            return {"status": 200, "content_type": "application/json",
+                    "body": {"id": 10, "ownerId": 2}}
+        # ...but a fresh read shows the server silently kept the actor's OWN id (1).
+        return {"status": 200, "content_type": "application/json",
+                "body": {"id": 10, "ownerId": 1}}
+
+    mock_server.add_handler("PUT", "/api/Widgets/10", handler)
+    mock_server.add_handler("GET", "/api/Widgets/10", handler)
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/api/Widgets/{id}", acting_user="user_a", target_owner="user_b",
+        object_id=10, method="PUT", param_name="id", payload={"ownerId": 2},
+    )
+    assert result.is_vulnerable is False
+    assert any("disconfirmed_reverted_to_own_value" in t for t in result.recovery_trace)
+    runner.close(); sm.close()
+
+
+def test_readback_not_applicable_when_id_only_in_body(patched_config, mock_server):
+    """PATCH /rest/products/reviews (id lives in the BODY, not the URL path): no safe
+    generic re-read route exists -> verdict UNCHANGED, gap recorded honestly (never
+    silently assumed closed, and never downgraded for lack of evidence)."""
+    def handler(req):
+        if not (req.get("headers") or {}).get("authorization"):
+            return {"status": 401, "content_type": "application/json", "body": {"error": "Unauthorized"}}
+        return {"status": 200, "content_type": "application/json", "body": {"id": 3, "ownerId": 2}}
+
+    mock_server.add_handler("PATCH", "/rest/products/reviews", handler)
+    runner, sm = _runner(patched_config)
+    result = runner.test_horizontal_idor(
+        path_template="/rest/products/reviews", acting_user="user_a", target_owner="user_b",
+        object_id=3, method="PATCH", param_name="id", payload={"ownerId": 2},
+    )
+    assert result.is_vulnerable is True
+    assert any("not_applicable" in t for t in result.recovery_trace)
     runner.close(); sm.close()
