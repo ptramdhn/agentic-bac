@@ -478,6 +478,12 @@ class DeterministicRunner:
         # read-before-write branch builds a well-formed body from a real record.
         if isinstance(payload, dict):
             _real = {k: v for k, v in payload.items() if str(k).lower() not in _ANNOTATION_KEYS}
+            # A body made ONLY of id-like keys (e.g. {"userId": 3}) is the planner restating the
+            # ownership guess, not a resource body: the runner resolves the victim's real value
+            # itself, and sending the bare key gives a malformed request (observed: reviews
+            # write not applied in the run where payload was ['userId']).
+            if _real and all(str(k).lower() == "id" or str(k).lower().endswith("id") for k in _real):
+                _real = {}
             payload = _real or None
         self._last_hpp_used = False   # reset per invocation; it gates post-processing
         self._enum_hit_id = None      # id discovered by enumeration this call (evidence note)

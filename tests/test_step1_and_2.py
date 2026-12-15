@@ -801,3 +801,18 @@ def test_write_probe_records_victim_state_snapshot(patched_config, mock_server):
     snap = [t for t in result.recovery_trace if t.startswith("state_before:")]
     assert snap and "n_items=1" in snap[0] and "state_after:" in snap[0]
     runner.close(); sm.close()
+
+
+def test_id_only_payload_falls_back_to_read_before_write(patched_config, mock_server):
+    """Regresi: payload hanya key id-like ({"userId": 3}) bukan body resource -> read-before-write."""
+    mock_server.add_json("GET", "/api/BasketItems",
+                         {"data": [{"id": 1, "BasketId": 3, "ProductId": 5, "quantity": 1}]})
+    mock_server.add_json("POST", "/api/BasketItems", {"status": "success", "data": {"id": 99}})
+    runner, sm = _runner(patched_config)
+    runner.test_horizontal_idor(
+        path_template="/api/BasketItems", acting_user="user_a", target_owner="user_b",
+        object_id=3, method="POST", param_name="userId", payload={"userId": 3},
+    )
+    posts = [r for r in mock_server.requests if r.get("method") == "POST" and r.get("path") == "/api/BasketItems"]
+    assert posts and "ProductId" in str(posts[0].get("body"))
+    runner.close(); sm.close()
