@@ -1,0 +1,257 @@
+
+============================================================
+RUN 1/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2448)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 1: no evaluation report produced -> run excluded
+
+============================================================
+RUN 2/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2459)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 2: no evaluation report produced -> run excluded
+
+============================================================
+RUN 3/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2469)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 3: no evaluation report produced -> run excluded
+
+============================================================
+RUN 4/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2477)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 4: no evaluation report produced -> run excluded
+
+============================================================
+RUN 5/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2487)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 5: no evaluation report produced -> run excluded
+
+============================================================
+RUN 6/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2495)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 6: no evaluation report produced -> run excluded
+
+============================================================
+RUN 7/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2503)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 7: no evaluation report produced -> run excluded
+
+============================================================
+RUN 8/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2509)
+   target siap OK (DB ter-seed)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🛡️  AGENTIC BAC TESTER — LOCAL-FIRST SECURITY QA ENGINE                     │
+│ Otomatisasi Pengujian Broken Access Control & IDOR Berdasarkan OWASP Top 10 │
+│ Peneliti   : Aditya Putra Ramadhan (11230910000016) | S1 Teknik Informatika │
+│ UIN Jakarta                                                                 │
+│ LLM Engine : 9router gateway (god-auto ➔ Claude Opus) | fallback opsional:  │
+│ Groq Qwen / Z.ai GLM / NVIDIA NIM                                           │
+│ Scope      : Strictly Local QA (http://localhost:* / 127.0.0.1:*) — Vibe    │
+│ Coding Defense                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+✔ Preset target: juice | login: (auto-discovery)
+
+🔍 Menginisialisasi Pengujian Keamanan pada http://localhost:3000...
+✔ Target aktif dan merespons normal di http://localhost:3000
+
+🕷️  Menjalankan Web Spider & Parameter Harvester Otomatis...
+✔ Ditemukan 84 rute endpoint dinamis dari aplikasi target.
+
+🚀 Memulai Siklus Pengujian Otonom Agentic AI (ReAct Loop)...
+
+RUN 8: no evaluation report produced -> run excluded
+
+============================================================
+RUN 9/10  (T=0.0)
+============================================================
+
+[restart] Restarting target (percobaan 1): .\restart_target.bat
+[restart_target] stopping Juice Shop (port 3000)...
+[restart_target] starting Juice Shop (fresh DB)...
+[restart_target] launched (pid 2526)

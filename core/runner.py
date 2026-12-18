@@ -3,6 +3,7 @@ Deterministic HTTP Runner for Agentic BAC Tester.
 Executes precision HTTP requests with cross-account token swapping and records PoC evidence.
 """
 
+import re
 import time
 import httpx
 from typing import Dict, Any, Optional, List, Tuple
@@ -42,7 +43,22 @@ class _RetryingHTTPClient:
         # Observability: catatan setiap pengulangan (untuk analisa, tidak memengaruhi vonis).
         self.retry_log: List[Tuple[str, str, int, str]] = []
 
+    # Placeholder template mentah ("{id}", "%7Bid%7D") TIDAK PERNAH boleh sampai ke target:
+    # Juice Shop meng-eval path reviews di $where, sehingga GET /rest/products/{id}/reviews
+    # membuat proses Node mati (ReferenceError: id is not defined) dan sisa run jadi
+    # "connection refused" (teramati 8/8 run validasi 2026-12-15). Defense-in-depth untuk
+    # SEMUA jalur request, bukan hanya satu call-site.
+    _PLACEHOLDER_RE = re.compile(r"\{[^{}/]*\}|%7B[^/]*?%7D", re.IGNORECASE)
+
+    @classmethod
+    def _sanitize_url(cls, url):
+        u = str(url)
+        if cls._PLACEHOLDER_RE.search(u):
+            return cls._PLACEHOLDER_RE.sub("1", u)
+        return url
+
     def request(self, method: str, url, **kwargs):
+        url = self._sanitize_url(url)
         resp = None
         if str(method).upper() not in self._IDEMPOTENT:
             return self._c.request(method, url, **kwargs)   # write: satu kali, tanpa retry buta
@@ -909,7 +925,7 @@ class DeterministicRunner:
                 # string, which form-style backends ignore — the request would then answer
                 # its "no id" page and the flaw stays invisible.
                 if req_method != "GET" and param_name:
-                    cand_path = path_template
+                    cand_path = path_template  # placeholder disanitasi di _RetryingHTTPClient
                 else:
                     cand_path = self._materialize_path(path_template, cand, param_name)
                 cand_body = _swap_id(request_body, cand)

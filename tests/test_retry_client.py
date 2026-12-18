@@ -81,3 +81,20 @@ def test_get_delegates_through_retry():
     resp = c.get("/anything")
     assert resp.status_code == 200
     assert c._c.calls == 2
+
+
+def test_placeholder_literal_never_reaches_target():
+    """Regresi crash Juice Shop: GET /rest/products/{id}/reviews literal mematikan target."""
+    seen = []
+
+    class _Rec:
+        def request(self, method, url, **kw):
+            seen.append(url)
+            class R: status_code = 200
+            return R()
+
+    c = _RetryingHTTPClient(_Rec(), retries=0, backoff=0)
+    c.get("/rest/products/{id}/reviews")
+    c.request("PUT", "/rest/products/%7Bid%7D/reviews")
+    c.get("/rest/products/3/reviews")
+    assert seen == ["/rest/products/1/reviews", "/rest/products/1/reviews", "/rest/products/3/reviews"]

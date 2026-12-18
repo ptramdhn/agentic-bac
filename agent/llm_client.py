@@ -5,6 +5,7 @@ Captures both 'content' and 'reasoning_content' for thesis evaluation and audit 
 """
 
 import os
+import re
 import time
 import json
 import logging
@@ -142,7 +143,39 @@ class LLMClient:
         except (TypeError, ValueError):
             self.temperature = 0.2
 
+    # Seluruh hierarki gagal (mis. satu request 9router menggantung ~120 dtk dan tidak ada
+    # fallback ber-key) tidak boleh mematikan run 45 menit: ulangi seluruh hierarki
+    # beberapa kali dengan backoff. Hanya kegagalan TOTAL yang diulang.
+    HIERARCHY_RETRIES = 3
+    HIERARCHY_BACKOFF = 15.0
+
     def chat_completion(
+        self,
+        messages: List[Dict[str, str]],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[str] = None,
+        temperature: Optional[float] = None
+    ) -> LLMResponse:
+        last_exc: Optional[Exception] = None
+        for attempt in range(1, self.HIERARCHY_RETRIES + 1):
+            try:
+                return self._chat_completion_once(messages, tools, tool_choice, temperature)
+            except RuntimeError as exc:
+                if "auto-fallback hierarchy failed" not in str(exc):
+                    raise
+                # Hanya kegagalan TRANSIEN yang diulang; 401/403/model-not-found dst. permanen.
+                if not re.search(r"timed? ?out|timeout|connection|temporar|overload|unavailable|rate.?limit|(429|50[0-9])",
+                                 str(exc), re.IGNORECASE):
+                    raise
+                last_exc = exc
+                if attempt < self.HIERARCHY_RETRIES:
+                    logger.warning(
+                        f"Seluruh hierarki LLM gagal (percobaan {attempt}/{self.HIERARCHY_RETRIES}); "
+                        f"ulang setelah {self.HIERARCHY_BACKOFF * attempt:.0f}s: {exc}")
+                    time.sleep(self.HIERARCHY_BACKOFF * attempt)
+        raise last_exc  # type: ignore[misc]
+
+    def _chat_completion_once(
         self,
         messages: List[Dict[str, str]],
         tools: Optional[List[Dict[str, Any]]] = None,
